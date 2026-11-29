@@ -4721,13 +4721,13 @@ Pravidlá: dodávateľ je predajca, ktorý doklad vystavil. Pri bločku je čís
   catch(e){fin({msg:(OEV_ERR[e&&e.code]||"Údaje sa nepodarilo vyčítať.")+" Údaje zadaj ručne."})}}
 document.addEventListener("change",ev=>{const t=ev.target;if(t.id==="feFile"&&t.files&&t.files[0]&&me&&isAdmin(me)){const f=t.files[0];t.value="";feFromFile(f)}});
 document.addEventListener("click",ev=>{const b=ev.target.closest('[data-a="feReadX"]');if(b&&me){view.finKeep=finFormKeep();view.feRead=null;render();finFormRestore()}});
-function finSumHTML(all,y){const sum=a=>all.filter(x=>!a||x.area===a).reduce((s,x)=>s+x.amount,0),tot=sum();
+function finSumHTML(all,y,per){const sum=a=>all.filter(x=>!a||x.area===a).reduce((s,x)=>s+x.amount,0),tot=sum();
   const rec=(S.finExp||[]).filter(x=>x.recurring&&(!x.until||x.until>=todayIso()));
   const col=a=>{const L=rec.filter(x=>x.area===a),s=L.reduce((t,x)=>t+numIn(x.amount),0);
     return `<div class="fincol"><div class="eyebrow">${finArea(a)}</div><div><div class="finbig">${eur(s)}</div><div class="muted" style="font-size:12px">mesačne</div></div>
       ${L.length?`<ul class="finrec">${L.map(x=>`<li><span>${esc(x.desc||finCat(x.cat))}</span><b>${eur(numIn(x.amount))}</b></li>`).join("")}</ul>`:`<div class="muted" style="font-size:13px">Žiadne pravidelné výdavky.</div>`}</div>`};
-  return `<div class="card stack finbox"><div class="entry-head"><h3>Priebežný stav</h3><select id="finYear" aria-label="Rok">${[...new Set([todayIso().slice(0,4),y,...(S.finExp||[]).map(x=>(x.date||"").slice(0,4)),...(S.costs||[]).map(c=>(c.date||"").slice(0,4))].filter(Boolean))].sort().reverse().map(v=>`<option ${v===y?"selected":""}>${v}</option>`).join("")}</select></div>
-    <div><div class="muted" style="font-size:13px">Výdavky za rok ${y} spolu bez DPH</div><div class="finbig fintot">${eur(tot)}</div></div>
+  return `<div class="card stack finbox"><div class="entry-head"><h3>Priebežný stav</h3>${per?"":`<select id="finYear" aria-label="Rok">${[...new Set([todayIso().slice(0,4),y,...(S.finExp||[]).map(x=>(x.date||"").slice(0,4)),...(S.costs||[]).map(c=>(c.date||"").slice(0,4))].filter(Boolean))].sort().reverse().map(v=>`<option ${v===y?"selected":""}>${v}</option>`).join("")}</select>`}</div>
+    ${per?per.top:""}<div><div class="muted" style="font-size:13px">Výdavky ${per?per.label:`za rok ${y}`} spolu bez DPH</div><div class="finbig fintot">${eur(tot)}</div></div>
     <div class="finsplit">${FIN_AREAS.map(([k,l])=>`<div><span class="muted">${l}</span><b>${eur(sum(k))}</b></div>`).join("")}</div>
     <div class="eyebrow" style="margin-top:6px">Pravidelné mesačné výdavky</div>
     <div class="fincols">${["stroje","pers","rezia"].map(col).join("")}</div></div>`}
@@ -4771,8 +4771,28 @@ function finIncHTML(y){const L=(S.finInc||[]).filter(x=>(x.date||"").startsWith(
 function financeHTML(){const y=finYear(),all=finAllExp(y);
   return `<div class="stack">${finExpFormHTML()}${finListHTML(all)}${finIncHTML(y)}</div>`}
 /* karta Firma → Prehľad (len admin): priebežný stav financií, neskôr ďalšie súhrny */
-function prehladHTML(){const y=finYear(),all=finAllExp(y);
-  return `<div class="stack">${finSumHTML(all,y)}</div>`}
+const PH_PRESETS=[["rok","Tento rok"],["mes","Tento mesiac"],["mrok","Minulý rok"],["mmes","Minulý mesiac"],["vlastne","Vlastné obdobie"]];
+function phRange(){const t=todayIso(),Y=+t.slice(0,4),M=+t.slice(5,7),k=view.phPre||"rok",pad=n=>String(n).padStart(2,"0"),last=(y,m)=>`${y}-${pad(m)}-${pad(new Date(y,m,0).getDate())}`;
+  if(k==="mes")return [`${Y}-${pad(M)}-01`,last(Y,M)];if(k==="mrok")return [`${Y-1}-01-01`,`${Y-1}-12-31`];
+  if(k==="mmes"){const y=M===1?Y-1:Y,m=M===1?12:M-1;return [`${y}-${pad(m)}-01`,last(y,m)]}
+  if(k==="vlastne"){const a=view.phFrom||`${Y}-01-01`,b=view.phTo||t;return a<=b?[a,b]:[b,a]}
+  return [`${Y}-01-01`,`${Y}-12-31`]}
+/* výdavky v období od–do (aj cez viac rokov, pravidelné výdavky po mesiacoch) */
+function finAllExpRange(a,b){const out=[];for(let y=+a.slice(0,4);y<=+b.slice(0,4);y++)finAllExp(String(y)).forEach(x=>{if(x.date>=a&&x.date<=b)out.push(x)});return out}
+function prehladHTML(){const [a,b]=phRange(),all=finAllExpRange(a,b),k=view.phPre||"rok";
+  const inc=(S.finInc||[]).filter(x=>x.date>=a&&x.date<=b),incT=inc.reduce((s,x)=>s+numIn(x.amount),0),unpaid=inc.filter(x=>!x.paid).reduce((s,x)=>s+withVat(x.amount,x.vat),0),
+    expT=all.reduce((s,x)=>s+x.amount,0),res=incT-expT;
+  const top=`<div class="stack" style="gap:8px"><div class="seg" role="radiogroup" aria-label="Obdobie">${PH_PRESETS.map(([v,l])=>`<label><input type="radio" name="phPre" value="${v}" ${k===v?"checked":""}><span>${l}</span></label>`).join("")}</div>
+    <div class="row" style="gap:10px;align-items:flex-end"><label>Od<input type="date" id="phFrom" value="${a}"></label><label>Do<input type="date" id="phTo" value="${b}"></label></div></div>`;
+  const label=`za obdobie ${d2(a)} – ${d2(b)}`;
+  return `<div class="stack">${finSumHTML(all,a.slice(0,4),{top,label})}
+    <div class="card stack"><h3>Príjmy a výsledok ${label}</h3>
+      <div class="finsplit"><div><span class="muted">Príjmy bez DPH</span><b>${eur(incT)}</b></div><div><span class="muted">Výdavky bez DPH</span><b>${eur(expT)}</b></div>
+        <div><span class="muted">Rozdiel príjmy − výdavky</span><b class="${res<0?"bad":""}">${eur(res)}</b></div>${unpaid?`<div><span class="muted">Neuhradené faktúry s DPH</span><b class="bad">${eur(unpaid)}</b></div>`:""}</div>
+      <div class="muted" style="font-size:12px">Príjmy podľa dátumu dokladu, výdavky vrátane nákladov stavieb a pravidelných mesačných výdavkov.</div></div></div>`}
+document.addEventListener("change",ev=>{const t=ev.target;if(!me)return;
+  if(t.name==="phPre"){view.phPre=t.value;if(t.value==="vlastne"&&!view.phFrom){const [a,b]=[$("#phFrom")?.value,$("#phTo")?.value];view.phFrom=a;view.phTo=b}render()}
+  else if(t.id==="phFrom"||t.id==="phTo"){if(!t.value)return;view.phPre="vlastne";view.phFrom=$("#phFrom").value;view.phTo=$("#phTo").value;render()}});
 document.addEventListener("click",ev=>{const b=ev.target.closest&&ev.target.closest("[data-a]");if(!b||!me)return;const a=b.dataset.a;
   if(!/^fin/.test(a)||!isAdmin(me))return;
   if(a==="finOpen"){view.finEdit=b.dataset.id;view.feRows=null;render();window.scrollTo({top:0,behavior:"smooth"})}
@@ -7363,18 +7383,19 @@ function econAuto(p){const es=S.diary.filter(d=>d.projectId===p.id);let ph=0,pc=
     (e.machC||[]).forEach(c=>{mh+=GROUPS.machC.hrs(c)})});
   const jobs=(S.jobs||[]).filter(j=>j.projectId===p.id),jc=jobs.reduce((s,j)=>s+jobCennik(j),0),jh=jobs.reduce((s,j)=>s+jobHours(j)*Math.max(1,(j.machines||[]).length),0);
   /* hodiny zapísané počtom pracovníkov × sadzba profesie zadaná v Ekonomike (inak predvolená sadzba) */
-  const cntRate=numIn(p.cntRate),PR=p.profRates||{};let cc=0,noRate=0;
-  const prof=Object.values(profs).sort((a,b)=>b.h-a.h).map(x=>{const own=PR[x.key]!=null&&PR[x.key]!=="",rate=own?numIn(PR[x.key]):cntRate;if(!rate)noRate+=x.h;cc+=x.h*rate;return {...x,own,rate,cost:x.h*rate}});
-  return {ph,pc,cntH,cntRate,cc,prof,noRate,mh,mc,jobs,jc,jh}}
+  const cntRate=numIn(p.cntRate),hasCnt=p.cntRate!=null&&p.cntRate!=="",PR=p.profRates||{};let cc=0,noRate=0;
+  /* sadzba 0,00 €/h je platná (napr. vlastní ľudia bez nákladu) – „bez sadzby“ je len profesia bez vlastnej aj predvolenej sadzby */
+  const prof=Object.values(profs).sort((a,b)=>b.h-a.h).map(x=>{const own=PR[x.key]!=null&&PR[x.key]!=="",rate=own?numIn(PR[x.key]):cntRate,set=own||hasCnt;if(!set)noRate+=x.h;cc+=x.h*rate;return {...x,own,set,rate,cost:x.h*rate}});
+  return {ph,pc,cntH,cntRate,hasCnt,cc,prof,noRate,mh,mc,jobs,jc,jh}}
 /* priemerný hodinový náklad na pracovníka pre hodiny zapísané v denníku iba počtom (bez mena a sadzby) */
-function cntRateHTML(p,A,ed){if(!A.cntH)return "";const editing=ed&&(view.cntRateEdit||A.noRate>0);const fv=v=>v?esc(String(v).replace(".",",")):"";
-  const rows=A.prof.map(x=>`<tr><td>${esc(x.label)}</td><td class="num r">${h(x.h)}</td><td class="r">${editing?`<input class="prate" data-prate="${esc(x.key)}" inputmode="decimal" placeholder="${A.cntRate?fv(A.cntRate)+" (predvolená)":"€/h"}" value="${x.own?fv(x.rate):""}">`:x.rate?`${eur(x.rate)}/h${x.own?"":` <span class="muted">(predvolená)</span>`}`:'<span class="bad">bez sadzby</span>'}</td><td class="num r">${x.rate?eur(x.cost):"–"}</td></tr>`).join("");
+function cntRateHTML(p,A,ed){if(!A.cntH)return "";const editing=ed&&(view.cntRateEdit||A.noRate>0);const fv=v=>v||v===0?esc(String(v).replace(".",",")):"";
+  const rows=A.prof.map(x=>`<tr><td>${esc(x.label)}</td><td class="num r">${h(x.h)}</td><td class="r">${editing?`<input class="prate" data-prate="${esc(x.key)}" inputmode="decimal" placeholder="${A.hasCnt?fv(A.cntRate)+" (predvolená)":"€/h"}" value="${x.own?fv(x.rate):""}">`:x.set?`${eur(x.rate)}/h${x.own?"":` <span class="muted">(predvolená)</span>`}`:'<span class="bad">bez sadzby</span>'}</td><td class="num r">${x.set?eur(x.cost):"–"}</td></tr>`).join("");
   return `<div class="${A.noRate>0?"note ":""}stack" style="gap:8px"><div style="font-size:13px">${A.noRate>0?`${h(A.noRate)} h zapísaných v dennom zázname iba počtom pracovníkov zatiaľ nemá hodinovú sadzbu, preto nie sú v personálnych nákladoch. `:""}Hodiny zapísané počtom pracovníkov sa počítajú sadzbou podľa profesie (superhrubá mzda na hodinu).${!ed&&A.noRate>0?" Sadzby doplní správca stavby v tejto karte.":""}</div>
     <div class="tablewrap"><table class="pratetab"><thead><tr><th>Profesia v denných záznamoch</th><th class="r">Hodín</th><th class="r">Sadzba €/h</th><th class="r">Náklad</th></tr></thead><tbody>${rows}</tbody>
       <tfoot><tr><td><b>Spolu</b></td><td class="num r"><b>${h(A.cntH)}</b></td><td></td><td class="num r"><b>${eur(A.cc)}</b></td></tr></tfoot></table></div>
-    ${editing?`<div class="row" style="align-items:flex-end"><label style="max-width:340px">Predvolená sadzba pre profesie bez vlastnej sadzby (€/h)<input id="cntRate" inputmode="decimal" placeholder="napr. 15,00" value="${fv(A.cntRate)}"></label>
+    ${editing?`<div class="row" style="align-items:flex-end"><label style="max-width:340px">Predvolená sadzba pre profesie bez vlastnej sadzby (€/h)<input id="cntRate" inputmode="decimal" placeholder="napr. 15,00" value="${A.hasCnt?fv(A.cntRate):""}"></label>
       <button type="button" class="btn small primary" data-a="ecRateSave">Uložiť sadzby</button>${view.cntRateEdit&&!A.noRate?`<button type="button" class="btn small ghost" data-a="ecRateNo">Zrušiť</button>`:""}</div>`
-      :ed?`<div class="row"><button type="button" class="btn small ghost" data-a="ecRateEdit">Zmeniť sadzby</button>${A.cntRate?`<span class="muted" style="font-size:13px">Predvolená sadzba ${eur(A.cntRate)}/h</span>`:""}</div>`:""}</div>`}
+      :ed?`<div class="row"><button type="button" class="btn small ghost" data-a="ecRateEdit">Zmeniť sadzby</button>${A.hasCnt?`<span class="muted" style="font-size:13px">Predvolená sadzba ${eur(A.cntRate)}/h</span>`:""}</div>`:""}</div>`}
 function econHTML(p){const A=econAuto(p),costs=costsOf(p).sort((a,b)=>(b.date||"").localeCompare(a.date||"")),ed=can(p,"econ.edit"),pers=hasMod("personal"),dop=hasMod("doprava");
   const man={};COST_CATS.forEach(([k])=>man[k]=0);costs.forEach(c=>man[c.cat]=(man[c.cat]||0)+numIn(c.amount));
   const auto={pers:(pers?A.pc:0)+A.cc,dop:(dop?A.jc:0)+A.mc};const tot=k=>(man[k]||0)+(auto[k]||0),all=COST_CATS.reduce((s,[k])=>s+tot(k),0);
@@ -7424,10 +7445,11 @@ document.addEventListener("click",ev=>{const b=ev.target.closest("[data-a]");if(
   if(a==="ecAll"){view.ec={...(view.ec||{}),lim:0};try{localStorage.setItem("sf-ecLim","-1")}catch(e){}render();return}
   if(a==="ecRateEdit"){view.cntRateEdit=true;render();$("#cntRate")?.focus();return}
   if(a==="ecRateNo"){view.cntRateEdit=false;render();return}
-  if(a==="ecRateSave"){if(!can(p,"econ.edit"))return;const v=numIn($("#cntRate")?.value),PR={...(p.profRates||{})};let bad=v<0||v>500;
-    document.querySelectorAll("[data-prate]").forEach(el=>{const t=el.value.trim();if(!t){delete PR[el.dataset.prate];return}const r=numIn(t);if(!(r>0&&r<=500)){bad=true;return}PR[el.dataset.prate]=Math.round(r*100)/100});
-    if(bad){toast("Zadaj sadzbu v eurách za hodinu, napr. 15,00");return}
-    if(v)p.cntRate=Math.round(v*100)/100;else delete p.cntRate;if(Object.keys(PR).length)p.profRates=PR;else delete p.profRates;
+  if(a==="ecRateSave"){if(!can(p,"econ.edit"))return;const okR=t=>/^\d+([.,]\d{1,2})?$/.test(t.replace(/\s/g,""))&&numIn(t)<=500;
+    const ct=($("#cntRate")?.value||"").trim(),v=numIn(ct),PR={...(p.profRates||{})};let bad=!!ct&&!okR(ct);
+    document.querySelectorAll("[data-prate]").forEach(el=>{const t=el.value.trim();if(!t){delete PR[el.dataset.prate];return}if(!okR(t)){bad=true;return}PR[el.dataset.prate]=Math.round(numIn(t)*100)/100});
+    if(bad){toast("Zadaj sadzbu v eurách za hodinu, napr. 15,00 alebo 0,00");return}
+    if(ct)p.cntRate=Math.round(v*100)/100;else delete p.cntRate;if(Object.keys(PR).length)p.profRates=PR;else delete p.profRates;
     view.cntRateEdit=false;save();toast("Sadzby uložené, hodiny sa započítali do personálnych nákladov");render();return}
   if(a==="ecNew"){view.ecEdit="__new";view.ecDel=false;render()}else if(a==="ecEdit"){view.ecEdit=b.dataset.id;view.ecDel=false;render()}
   else if(a==="ecCancel"){view.ecEdit=null;render()}else if(a==="ecDel"){view.ecDel=true;render()}
