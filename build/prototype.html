@@ -4539,6 +4539,7 @@ function modulesHTML(){
 function sections(){const s=[["firma","Firma"]];if(canSee("personal")&&hasMod("personal"))s.push(["personal","Personalistika"]);if(canSee("doprava")&&hasMod("doprava"))s.push(["doprava","Doprava a logistika"]);if(canSee("pozicovna")&&hasMod("pozicovna"))s.push(["pozicovna","Požičovňa"]);if(hasMod("stavba"))s.push(["home","Stavba"]);return s}
 function curSection(){return view.screen==="project"?"home":view.screen}
 const ICONS={
+  obchod:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M3 13h18"/><path d="M11 13v2h2v-2"/>',
   firma:'<path d="M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16"/><path d="M15 9h4a1 1 0 0 1 1 1v11"/><path d="M2 21h20"/><path d="M8 8h3M8 12h3M8 16h3"/>',
   personal:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8"/><path d="M18 14.3A6.5 6.5 0 0 1 21.5 20"/>',
   doprava:'<path d="M2 6h11v10H2z"/><path d="M13 10h4l4 4v2h-8"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>',
@@ -4548,20 +4549,23 @@ const ICONS={
   task:'<rect x="4" y="4" width="16" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M8.5 12.5l2.2 2.2 4.8-4.8"/>',
   assign:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 11.5-4.2"/><path d="M18 14v6M15 17h6"/>'};
 const icon=(k,c="")=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="${c}">${ICONS[k]}</svg>`;
-const NAV_LABELS={firma:["Firma","Firma"],personal:["Personalistika","Personál"],doprava:["Doprava a logistika","Doprava"],pozicovna:["Požičovňa","Požičovňa"],home:["Stavba","Stavba"]};
+const NAV_LABELS={firma:["Firma","Firma"],obchod:["Obchod","Obchod"],personal:["Personalistika","Personál"],doprava:["Doprava a logistika","Doprava"],pozicovna:["Požičovňa","Požičovňa"],home:["Stavba","Stavba"]};
 const SEC_MOD={personal:"personal",doprava:"doprava",pozicovna:"pozicovna",home:"stavba"};
 function navHTML(){if(!me||view.screen==="setup"||needsProfile())return "";
   const cur=curSection(),admin=me.companyRole==="admin";
-  const items=isExternal(me)?["home"]:["firma","personal","doprava","home","pozicovna"].filter(k=>k==="firma"||(k==="home"?(hasMod("stavba")||admin):(canSee(SEC_MOD[k])&&(hasMod(SEC_MOD[k])||admin))));
-  return `<nav class="topnav" role="tablist" aria-label="Hlavné menu">${items.map(k=>{const locked=k!=="firma"&&!hasMod(SEC_MOD[k]);const n=0;const [full,short]=NAV_LABELS[k];
+  const items=isExternal(me)?["home"]:["firma","obchod","personal","doprava","home","pozicovna"].filter(k=>k==="firma"||(k==="obchod"?isAdmin(me):false)||k!=="obchod"&&((k==="home"?(hasMod("stavba")||admin):(canSee(SEC_MOD[k])&&(hasMod(SEC_MOD[k])||admin)))));
+  return `<nav class="topnav" role="tablist" aria-label="Hlavné menu">${items.map(k=>{const locked=k!=="firma"&&k!=="obchod"&&!hasMod(SEC_MOD[k]);const n=0;const [full,short]=NAV_LABELS[k];
     return `<button class="ntab ${locked?"locked":""}" role="tab" aria-selected="${cur===k}" data-a="${locked?"secLocked":"sec"}" data-sec="${k}" ${locked?`title="Modul ${full} nie je v predplatnom"`:""}>${icon(locked?"lock":k)}<span class="l-full">${full}</span><span class="l-short">${short}</span>${n?`<span class="badge">${n}</span>`:""}</button>`}).join("")}</nav>`}
 function setupHTML(){return `<div class="stack"><div><div class="eyebrow">Vitaj v aplikácii, ${esc(me.name)}</div><h1>Nastavenie firmy</h1></div>${firmFormHTML("setup")}</div>`}
-function firmTabs(){return [["nastenka","Nástenka"],["udaje","Údaje o firme"],...(isAdmin(me)?[["prehlad","Obchod"]]:[]),["moduly","Moduly"],["role","Používatelia a prístupy"],["ponuka","Ponuka strojov"]]}
+function firmTabs(){return [["nastenka","Nástenka"],["udaje","Údaje o firme"],["moduly","Moduly"],["role","Používatelia a prístupy"],["ponuka","Ponuka strojov"]]}
 /* podkarty karty „Údaje o firme“ */
 function firmSubTabs(){return [["udaje","Základné údaje"],...(isCompanyRole(me)?[["zam","Zamestnanci"],["park","Strojový a vozový park"]]:[])]}
 /* podkarty karty „Obchod“ (len admin) */
 function obchodSubTabs(){return isAdmin(me)?[["prehlad","Prehľad"],["fin","Financie"],["cennik","Cenník"],["sklad","Sklad"],["ponuky","Cenové ponuky"],["obj","Objednávky"],["harm","Harmonogram"]]:[]}
-const firmGroups=()=>({udaje:firmSubTabs(),prehlad:obchodSubTabs()});
+const firmGroups=()=>({udaje:firmSubTabs()});
+/* hlavná karta Obchod (len admin) – podkarty sa pamätajú vo view.firmTab */
+const isObTab=k=>obchodSubTabs().some(x=>x[0]===k);
+const obTabCur=()=>isObTab(view.firmTab)?view.firmTab:"prehlad";
 function firmTabCur(){const d=firmTabs()[0][0],t=view.firmTab||d;return firmTabs().some(x=>x[0]===t)||Object.values(firmGroups()).some(g=>g.some(x=>x[0]===t))?t:d}
 const firmTabTop=()=>{const t=firmTabCur(),G=firmGroups();return Object.keys(G).find(k=>G[k].some(x=>x[0]===t))||t};
 /* ---------- Nástenka: prehľad zo všetkých modulov ---------- */
@@ -5583,10 +5587,13 @@ document.addEventListener("submit",ev=>{if(ev.target.id!=="hmPickForm"||!me)retu
   (S.harms=S.harms||[]).push(c);view.hmPick=false;view.hmOpen=c.id;save();toast("Harmonogram pridaný do stavby");render()});
 function firmaHTML(){
   const t=firmTabCur(),tabs="";
-  const body=t==="prehlad"?prehladHTML():t==="fin"?financeHTML():t==="cennik"?cenHTML():t==="sklad"?skladHTML():t==="ponuky"?obHTML("q"):t==="obj"?obHTML("o"):t==="harm"?hmObchodHTML():t==="nastenka"?nastenkaHTML():t==="role"?usersHTML():t==="moduly"?modulesHTML():t==="zam"?firmEmployeesHTML():t==="park"?firmMachinesHTML():t==="ponuka"?marketHTML():(view.firmEditing&&me.companyRole==="admin"?firmFormHTML("edit"):firmCardHTML()+centersHTML()+mailSetHTML()+accDelHTML("firm"));
+  const body=t==="nastenka"?nastenkaHTML():t==="role"?usersHTML():t==="moduly"?modulesHTML():t==="zam"?firmEmployeesHTML():t==="park"?firmMachinesHTML():t==="ponuka"?marketHTML():(view.firmEditing&&me.companyRole==="admin"?firmFormHTML("edit"):firmCardHTML()+centersHTML()+mailSetHTML()+accDelHTML("firm"));
   const top=firmTabTop(),grp=firmGroups()[top]||[];
-  const sub=grp.length>1?`<div class="tabs firmsub" role="tablist" aria-label="${top==="prehlad"?"Obchod":"Údaje o firme"}">${grp.map(([k,l])=>`<button class="tab" role="tab" data-a="firmTab" data-tab="${k}" aria-selected="${t===k}">${l}</button>`).join("")}</div>`:"";
+  const sub=grp.length>1?`<div class="tabs firmsub" role="tablist" aria-label="Údaje o firme">${grp.map(([k,l])=>`<button class="tab" role="tab" data-a="firmTab" data-tab="${k}" aria-selected="${t===k}">${l}</button>`).join("")}</div>`:"";
   return `<div class="stack"><div><div class="eyebrow">Firma</div><h1>${esc(S.firm.name||"Firma")}</h1></div>${sub}${t==="udaje"&&!view.firmEditing?firmStartRowHTML():""}${body}</div>`}
+function obchodHTML(){const t=obTabCur();
+  const body=t==="fin"?financeHTML():t==="cennik"?cenHTML():t==="sklad"?skladHTML():t==="ponuky"?obHTML("q"):t==="obj"?obHTML("o"):t==="harm"?hmObchodHTML():prehladHTML();
+  return `<div class="stack"><div><div class="eyebrow">Obchod</div><h1>${esc(S.firm.name||"Firma")}</h1></div>${body}</div>`}
 const P_TABS=[["emp","Zamestnanci"],["att","Dochádzka"],["mzdy","Podklady pre mzdy"],["sc","Služobné cesty"],["skol","Školenia"],["ost","Ostatné"]];
 /* služobné cesty sa skladajú z dní "SC" v dochádzke; po sebe idúce dni jedného zamestnanca = jedna cesta */
 /* sadzby: tuzemské stravné od 1. 12. 2025; zahraničné stravné podľa opatrenia MF SR č. 401/2012 Z. z. v znení účinnom od 30. 1. 2026; základná náhrada za 1 km od 1. 1. 2026 */
@@ -5843,6 +5850,7 @@ document.addEventListener("submit",ev=>{const f=ev.target.id;if(!me)return;
 let _rendering=false,_again=false;
 const DF_KEEP=["dDate","dWeather","dTemp","dTmin","dTmax","dWork"];
 function render(){if(_rendering){_again=true;return}_rendering=true;
+  if(view.screen==="obchod"&&!(me&&isAdmin(me)))view.screen="firma";
   try{const k=$("#diaryForm")?{e:view.editId,v:DF_KEEP.map(i=>$("#"+i)?.value)}:null;render0();   /* prekreslenie nesmie zmazať rozpísaný denný záznam */
     if(k&&$("#diaryForm")&&view.editId===k.e)DF_KEEP.forEach((i,j)=>{const el=$("#"+i);if(el&&k.v[j]!=null)el.value=k.v[j]})}finally{_rendering=false}if(_again){_again=false;setTimeout(render,0)}}
 function render0(){renderBar();const a=$("#app");
@@ -5858,7 +5866,8 @@ function render0(){renderBar();const a=$("#app");
   else if(view.screen==="setup") a.innerHTML=setupHTML();
   else if(view.screen==="profile") a.innerHTML=profileHTML();
   else if(view.screen==="home") a.innerHTML=homeHTML();
-  else if(view.screen==="firma") a.innerHTML=firmaHTML();
+  else if(view.screen==="obchod"&&isAdmin(me)) a.innerHTML=obchodHTML();
+  else if(view.screen==="firma"||view.screen==="obchod"){view.screen="firma";a.innerHTML=firmaHTML()}
   else if(view.screen==="personal"||view.screen==="workers") a.innerHTML=personalHTML();
   else if(view.screen==="doprava") a.innerHTML=dopravaHTML();
   else if(view.screen==="pozicovna") a.innerHTML=rentHTML();
@@ -6010,6 +6019,7 @@ try{window.matchMedia("(max-width:759px)").addEventListener("change",()=>{if(me&
 /* druhý rad menu: podkarty aktuálnej sekcie */
 function subnavRows(){
   if(!me||view.screen==="setup"||view.screen==="profile")return null;const sc=view.screen;
+  if(sc==="obchod"){const t=obTabCur();return [obchodSubTabs().map(([k,l])=>({a:"firmTab",tab:k,l,sel:t===k}))]}
   if(sc==="firma")return [firmTabs().map(([k,l])=>({a:"firmTab",tab:k,l,sel:(firmTabTop()===k)}))];
   if(sc==="personal"){const t=view.pTab||"emp";return [P_TABS.map(([k,l])=>({a:"pTab",tab:k,l,sel:t===k}))]}
   if(sc==="doprava"){const al=fleetAlerts().length,t=view.dTab||"park";const r=[[{a:"dTab",tab:"park",l:"Stroje a vozidlá",sel:t==="park"},{a:"dTab",tab:"logi",l:"Logistika",sel:t==="logi"},{a:"dTab",tab:"pers",l:"Tímy",sel:t==="pers"},{a:"dTab",tab:"export",l:"Export",sel:t==="export"},{a:"dTab",tab:"gps",l:"Import z GPS",sel:t==="gps"},{a:"dTab",tab:"vazenie",l:"Váženie",sel:t==="vazenie"},{a:"dTab",tab:"terminy",l:"Údržba a servis",sel:t==="terminy",n:al},{a:"dTab",tab:"stat",l:"Štatistika",sel:t==="stat"}]];
@@ -7529,7 +7539,7 @@ document.addEventListener("click",ev=>{
     (S.tasks||[]).forEach(t=>{if(t.status==="open"&&t.src&&t.src.m===id)t.status="done"});
     view.fmEdit=null;view.fmDelAsk=null;if(view.vehId===id){view.vehId=null;view.vehEdit=false}save();toast(`Stroj ${m.name} odstránený`);render()}
   else if(a==="fmDelNo"){view.fmDelAsk=null;render()}
-  else if(a==="firmTab"){view.firmTab=b.dataset.tab;view.firmEditing=false;view.firmDraft=null;render()}
+  else if(a==="firmTab"){const k=b.dataset.tab;if(isObTab(k)){if(view.screen!=="obchod"){view={screen:"obchod"};window.scrollTo(0,0)}}else if(view.screen==="obchod"){view={screen:"firma"}}view.firmTab=k;view.firmEditing=false;view.firmDraft=null;render()}
   else if(a==="firmEdit"){view.firmEditing=true;view.firmDraft=null;view.firmErr="";render()}
   else if(a==="firmCancel"){view.firmEditing=false;view.firmDraft=null;view.firmErr="";render()}
   else if(a==="imgClear"){readFirmFormSoft();delete view.firmDraft[b.dataset.k];render()}

@@ -207,7 +207,7 @@ async function afterLogin(u){authUser=u;lsSet("sf-uid",u.id);view={screen:"home"
   catch(e){console.error(e);if(isNetErr(e)&&await openFromCache())return;view={screen:"home",auth:"login",loginErr:"Prihlásenie zlyhalo: "+errText(e)};render()}}
 /* obnovenie stránky: vráti používateľa na kartu, kde bol (platí v tej istej záložke prehliadača) */
 const NAV_KEYS=["screen","projectId","tab","area","pTab","dTab","dbTab","firmTab","rTab","taskTab","vehId"];
-const NAV_SCREENS=["home","project","firma","personal","workers","doprava","pozicovna","howto","platform"];
+const NAV_SCREENS=["home","project","firma","obchod","personal","workers","doprava","pozicovna","howto","platform"];
 function navSave(){try{if(!me||!TID||view.auth||!NAV_SCREENS.includes(view.screen))return;const o={};NAV_KEYS.forEach(k=>{if(view[k]!=null&&view[k]!=="")o[k]=view[k]});
   sessionStorage.setItem("sf-nav",JSON.stringify({tid:TID,uid:me.id,v:o}))}catch(e){}}
 function navRestore(tid){try{const x=JSON.parse(sessionStorage.getItem("sf-nav")||"null");if(!x||x.tid!==tid||x.uid!==me.id)return null;const v=x.v||{};
