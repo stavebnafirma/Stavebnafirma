@@ -882,6 +882,11 @@ table.dxt{font-size:13.5px}table.dxt td.dxw{white-space:normal;min-width:240px;l
 .bad{color:var(--bad)}
 /* Firma → Financie */
 #fePhm[hidden]{display:none}
+.phgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
+.phres{border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.phsplit{grid-template-columns:1fr!important}
+.phgrid .seg{flex-wrap:wrap;width:auto}.phgrid .seg span{white-space:nowrap}
+@media (max-width:820px){.phgrid{grid-template-columns:1fr}}
 .fingrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:stretch}@media (max-width:900px){.fingrid{grid-template-columns:1fr}}
 .finbig{font-size:24px;font-weight:700;line-height:1.15}.finbig .muted{font-size:13px;font-weight:500}.fintot{font-size:34px;color:var(--accent)}
 .finsplit{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px}.finsplit>div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding:4px 0;font-size:14px}
@@ -4727,7 +4732,7 @@ function finSumHTML(all,y,per){const sum=a=>all.filter(x=>!a||x.area===a).reduce
     return `<div class="fincol"><div class="eyebrow">${finArea(a)}</div><div><div class="finbig">${eur(s)}</div><div class="muted" style="font-size:12px">mesačne</div></div>
       ${L.length?`<ul class="finrec">${L.map(x=>`<li><span>${esc(x.desc||finCat(x.cat))}</span><b>${eur(numIn(x.amount))}</b></li>`).join("")}</ul>`:`<div class="muted" style="font-size:13px">Žiadne pravidelné výdavky.</div>`}</div>`};
   return `<div class="card stack finbox"><div class="entry-head"><h3>Priebežný stav</h3>${per?"":`<select id="finYear" aria-label="Rok">${[...new Set([todayIso().slice(0,4),y,...(S.finExp||[]).map(x=>(x.date||"").slice(0,4)),...(S.costs||[]).map(c=>(c.date||"").slice(0,4))].filter(Boolean))].sort().reverse().map(v=>`<option ${v===y?"selected":""}>${v}</option>`).join("")}</select>`}</div>
-    ${per?per.top:""}<div><div class="muted" style="font-size:13px">Výdavky ${per?per.label:`za rok ${y}`} spolu bez DPH</div><div class="finbig fintot">${eur(tot)}</div></div>
+    ${per?`<div class="phgrid"><div class="stack" style="gap:12px">${per.top}`:""}<div><div class="muted" style="font-size:13px">Výdavky ${per?per.label:`za rok ${y}`} spolu bez DPH</div><div class="finbig fintot">${eur(tot)}</div></div>${per?`</div>${per.side||""}</div>`:""}
     <div class="finsplit">${FIN_AREAS.map(([k,l])=>`<div><span class="muted">${l}</span><b>${eur(sum(k))}</b></div>`).join("")}</div>
     <div class="eyebrow" style="margin-top:6px">Pravidelné mesačné výdavky</div>
     <div class="fincols">${["stroje","pers","rezia"].map(col).join("")}</div></div>`}
@@ -4785,11 +4790,11 @@ function prehladHTML(){const [a,b]=phRange(),all=finAllExpRange(a,b),k=view.phPr
   const top=`<div class="stack" style="gap:8px"><div class="seg" role="radiogroup" aria-label="Obdobie">${PH_PRESETS.map(([v,l])=>`<label><input type="radio" name="phPre" value="${v}" ${k===v?"checked":""}><span>${l}</span></label>`).join("")}</div>
     <div class="row" style="gap:10px;align-items:flex-end"><label>Od<input type="date" id="phFrom" value="${a}"></label><label>Do<input type="date" id="phTo" value="${b}"></label></div></div>`;
   const label=`za obdobie ${d2(a)} – ${d2(b)}`;
-  return `<div class="stack">${finSumHTML(all,a.slice(0,4),{top,label})}
-    <div class="card stack"><h3>Príjmy a výsledok ${label}</h3>
-      <div class="finsplit"><div><span class="muted">Príjmy bez DPH</span><b>${eur(incT)}</b></div><div><span class="muted">Výdavky bez DPH</span><b>${eur(expT)}</b></div>
+  const side=`<div class="phres stack" style="gap:6px"><div class="eyebrow">Príjmy a výsledok za obdobie</div>
+      <div class="finsplit phsplit"><div><span class="muted">Príjmy bez DPH</span><b>${eur(incT)}</b></div><div><span class="muted">Výdavky bez DPH</span><b>${eur(expT)}</b></div>
         <div><span class="muted">Rozdiel príjmy − výdavky</span><b class="${res<0?"bad":""}">${eur(res)}</b></div>${unpaid?`<div><span class="muted">Neuhradené faktúry s DPH</span><b class="bad">${eur(unpaid)}</b></div>`:""}</div>
-      <div class="muted" style="font-size:12px">Príjmy podľa dátumu dokladu, výdavky vrátane nákladov stavieb a pravidelných mesačných výdavkov.</div></div></div>`}
+      <div class="muted" style="font-size:12px">Príjmy podľa dátumu dokladu, výdavky vrátane nákladov stavieb a pravidelných mesačných výdavkov.</div></div>`;
+  return `<div class="stack">${finSumHTML(all,a.slice(0,4),{top,label,side})}</div>`}
 document.addEventListener("change",ev=>{const t=ev.target;if(!me)return;
   if(t.name==="phPre"){view.phPre=t.value;if(t.value==="vlastne"&&!view.phFrom){const [a,b]=[$("#phFrom")?.value,$("#phTo")?.value];view.phFrom=a;view.phTo=b}render()}
   else if(t.id==="phFrom"||t.id==="phTo"){if(!t.value)return;view.phPre="vlastne";view.phFrom=$("#phFrom").value;view.phTo=$("#phTo").value;render()}});
