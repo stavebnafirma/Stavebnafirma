@@ -420,7 +420,7 @@ tr.sel-row td{background:var(--tint)}
 .stab.pname{max-width:220px}
 .pcodegrid{display:grid;grid-template-columns:minmax(120px,170px) minmax(0,1fr);gap:12px}
 .pltab{padding:0;overflow:hidden}
-.plhead,.plrow{display:grid;grid-template-columns:100px minmax(0,2.2fr) minmax(0,1.5fr) 70px 44px 120px 104px;gap:14px;align-items:center;padding:12px 18px}
+.plhead,.plrow{display:grid;grid-template-columns:var(--plc,100px minmax(0,2.2fr) minmax(0,1.5fr) 70px 44px 120px 104px);gap:14px;align-items:center;padding:12px 18px}
 .plhead{font-size:11.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line);background:var(--bg)}
 .plhead .r,.pli{text-align:right}
 .plrow{width:100%;border:0;border-bottom:1px solid var(--line);background:transparent;color:inherit;font:inherit;font-size:14px;text-align:left;cursor:pointer}
@@ -429,9 +429,13 @@ tr.sel-row td{background:var(--tint)}
 .pln{display:flex;flex-direction:column;gap:2px;min-width:0}.pln b{font-weight:600}.pln b,.pln .muted,.plp{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pln .muted,.plp,.plr{font-size:13px}.pldays{display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-weight:600}.pld{font-size:12px;font-weight:400}.pli{font-variant-numeric:tabular-nums}.pllab{display:none}
 .plrow.closed{color:var(--muted)}
-@media (max-width:759px){.plhead{display:none}.plrow{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"c n n" "p p p" "i t r" "d d d";row-gap:4px}
-  .plc{grid-area:c}.pln{grid-area:n}.plp{grid-area:p}.pli:nth-of-type(4){grid-area:i}.pli:nth-of-type(5){grid-area:t}.plr{grid-area:r;text-align:right}.pldays{grid-area:d;flex-direction:row;justify-content:flex-start;align-items:baseline;gap:6px;font-weight:400;color:var(--muted)}.pldays .pllab::after{content:":"}
-  .pli{text-align:left;font-size:13px;color:var(--muted)}.pllab{display:inline;margin-right:4px}.plrow.nocode .plc{display:none}.plrow.nocode .pln{grid-column:1/-1}}
+.plgrp{padding:14px 18px 6px;font-size:11.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink);border-bottom:1px solid var(--line)}
+.plgrp .num{color:var(--muted);margin-left:4px}
+.plrow .r{text-align:right}.plsub{display:flex;flex-direction:column;gap:2px;min-width:0;font-size:13px}.plsub>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plrow.inact{color:var(--muted)}
+@media (max-width:759px){.pltab.gen .plrow{grid-template-columns:minmax(0,1fr) auto;row-gap:4px}.pltab.gen .plm{order:-2}.pltab.gen .pla{order:-1;text-align:right}
+  .pltab.gen .plx{grid-column:1/-1;font-size:13px;color:var(--muted);text-align:left;font-weight:400}.pltab.gen .plx:empty{display:none}.pltab.gen .plx .pllab{display:inline;margin-right:4px}.pltab.gen .plx .pllab::after{content:":"}}
+@media (max-width:759px){.plhead{display:none}.pltab:not(.gen) .plrow{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"c n n" "p p p" "i t r" "d d d";row-gap:4px}.pltab:not(.gen) .plc{grid-area:c}.pltab:not(.gen) .pln{grid-area:n}.pltab:not(.gen) .plp{grid-area:p}.pltab:not(.gen) .pli:nth-of-type(4){grid-area:i}.pltab:not(.gen) .pli:nth-of-type(5){grid-area:t}.pltab:not(.gen) .plr{grid-area:r;text-align:right}.pltab:not(.gen) .pldays{grid-area:d;flex-direction:row;justify-content:flex-start;align-items:baseline;gap:6px;font-weight:400;color:var(--muted)}.pltab:not(.gen) .pldays .pllab::after{content:":"}.pltab:not(.gen) .pli{text-align:left;font-size:13px;color:var(--muted)}.pltab:not(.gen) .pllab{display:inline;margin-right:4px}.pltab:not(.gen) .plrow.nocode .plc{display:none}.pltab:not(.gen) .plrow.nocode .pln{grid-column:1/-1}}
 /* tablet a počítač: „Všetky stavby“ a stavba zarovnané s logom vľavo, karty stavby k pravému okraju */
 @media (min-width:760px){
   .sub-in.pin{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
@@ -1946,11 +1950,13 @@ document.addEventListener("change",ev=>{const t=ev.target;if(!me)return;
       G.stops.forEach(o=>{if(o===s||hav(o,s)>0.25)return;if(t.dataset.k==="name"&&(!o.name||(o.addr&&o.name===gpsShortAddr(o.addr))))o.name=s.name;if(t.dataset.k==="type"&&!o.type)o.type=s.type;if(t.dataset.k==="mat"&&!o.mat)o.mat=s.mat});render()}}});
 function parkHTML(){
   const ms=S.machines||[];
-  const groups=CAT_ORDER.map(k=>{const list=ms.filter(m=>(CATS[m.cat]?m.cat:"other")===k);if(!list.length)return "";
-    return `<div class="eyebrow">${CATS[k].l} <span class="num">${list.length}</span></div>${list.map(m=>{const st=vehStatus(m);const it=vehItems(m).filter(i=>i.st==="bad"||i.st==="soon").sort((a,b)=>ST_RANK[b.st]-ST_RANK[a.st])[0];
-      return `<button class="card proj veh" data-a="vehOpen" data-id="${m.id}"><div class="entry-head"><div style="min-width:0"><b>${esc(m.name)}</b>${m.type?` <span class="muted">· ${esc(m.type)}</span>`:""}
-        <div class="muted num" style="font-size:13px">${esc(vehIdText(m))||"Rodný list nie je vyplnený"}</div></div>${stPill(st)}</div>
-        ${it?`<div style="font-size:13px"><b>${esc(it.name)}</b>: ${esc(it.text)}</div>`:""}</button>`}).join("")}`}).join("");
+  const groups0=CAT_ORDER.map(k=>{const list=ms.filter(m=>(CATS[m.cat]?m.cat:"other")===k);if(!list.length)return "";
+    return `<div class="plgrp">${CATS[k].l}<span class="num">${list.length}</span></div>${list.map(m=>{const st=vehStatus(m);const it=vehItems(m).filter(i=>i.st==="bad"||i.st==="soon").sort((a,b)=>ST_RANK[b.st]-ST_RANK[a.st])[0];
+      return `<button class="plrow" data-a="vehOpen" data-id="${m.id}"><span class="plm pln"><b>${esc(m.name)}</b><span class="muted">${esc(m.type||"")}</span></span>
+        <span class="plx">${esc(vehIdText(m))||`<span class="muted">rodný list nie je vyplnený</span>`}</span>
+        <span class="plx">${it?`<b style="font-weight:600">${esc(it.name)}</b>: ${esc(it.text)}`:`<span class="muted">–</span>`}</span>
+        <span class="pla r">${stPill(st)}</span></button>`}).join("")}`}).join("");
+  const groups=groups0?`<div class="card pltab gen" style="--plc:minmax(0,1.5fr) minmax(0,1.2fr) minmax(0,2fr) 110px"><div class="plhead" aria-hidden="true"><span>Stroj / vozidlo</span><span>EČV / identifikácia</span><span>Najbližší termín</span><span class="r">Stav</span></div>${groups0}</div>`:"";
   return `<div class="stack">
     ${view.vehNew?`<form class="card stack" id="vehNewForm"><h3>Nový stroj alebo vozidlo</h3>
       <div class="grid2"><label>Druh<select id="vnCat">${CAT_ORDER.map(k=>`<option value="${k}">${CATS[k].l}</option>`).join("")}</select></label><label>Názov *<input id="vnName" required placeholder="napr. Škoda Octavia Combi"></label></div>
@@ -6698,14 +6704,17 @@ function employeesList(){
   const q=normText(view.empQ||""),showAll=!!view.empAll;
   const list=S.workers.filter(w=>(showAll||w.active!==false)&&(!q||normText(fullName(w)+" "+(w.profession||"")+" "+(w.phone||"")).includes(q)))
     .sort((a,b)=>(a.lastName||"").localeCompare(b.lastName||"","sk"));
-  const cards=list.map(w=>{const sz=w.sizes||{};const szt=[["Nohavice",sz.pants],["Tričko",sz.shirt],["Blúza",sz.jacket],["Obuv",sz.shoes]].filter(x=>x[1]).map(x=>`${x[0]} ${esc(x[1])}`).join(" · ");
-    return `<button class="card proj emp" data-a="empOpen" data-id="${w.id}">
-      <div class="entry-head"><div><b>${esc(w.lastName)} ${esc(w.firstName)}</b>${w.profession?` <span class="muted">· ${esc(w.profession)}</span>`:""}</div>
-      <div class="row">${w.active===false?`<span class="pill s-lock">Neaktívny</span>`:""}<span class="pill wage num">${wageText(w)}</span></div></div>
-      ${w.wage?`<div class="muted num" style="font-size:12px">Náklad ${eur(workerRate(w))} / hod. so superhrubou mzdou</div>`:""}
-      ${w.phone||w.email?`<div class="muted" style="font-size:13px">${[w.phone,w.email].filter(Boolean).map(esc).join(" · ")}</div>`:""}
-      ${szt?`<div style="font-size:13px">${szt}</div>`:""}
-      ${(w.oopp||[]).length?`<div class="muted" style="font-size:13px">OOPP: ${w.oopp.map(o=>esc(o.item)+(o.size?` (${esc(o.size)})`:"")).join(", ")}</div>`:""}</button>`}).join("");
+  /* zoznam ako tabuľka (rovnaký štýl ako zoznam stavieb) */
+  const EC="--plc:64px minmax(0,1.5fr) minmax(0,1.6fr) minmax(0,1.2fr) 120px 110px";
+  const erow=w=>{const sz=w.sizes||{},szt=[["Noh.",sz.pants],["Tričko",sz.shirt],["Blúza",sz.jacket],["Obuv",sz.shoes]].filter(x=>x[1]).map(x=>`${x[0]} ${x[1]}`).join(" · ");
+    return `<button class="plrow${w.active===false?" inact":""}" data-a="empOpen" data-id="${w.id}">
+      <span class="plx plc"><span class="pllab">Os. č.</span>${esc(w.persNo||"")}</span>
+      <span class="plm pln"><b>${esc(w.lastName)} ${esc(w.firstName)}</b><span class="muted">${esc(w.profession||"")}${w.active===false?" · neaktívny":""}</span></span>
+      <span class="plx plsub">${w.phone?`<span>${esc(w.phone)}</span>`:""}${w.email?`<span class="muted">${esc(w.email)}</span>`:""}</span>
+      <span class="plx plsub muted">${szt?`<span><span class="pllab">Veľkosti</span>${esc(szt)}</span>`:""}${(w.oopp||[]).length?`<span><span class="pllab">OOPP</span>${w.oopp.map(o=>esc(o.item)).join(", ")}</span>`:""}</span>
+      <span class="pla r">${wageText(w)}</span>
+      <span class="plx r">${w.wage?`<span class="pllab">Náklad</span>${eur(workerRate(w))} / h`:""}</span></button>`};
+  const cards=list.length?`<div class="card pltab gen" style="${EC}"><div class="plhead" aria-hidden="true"><span>Os. č.</span><span>Zamestnanec / pozícia</span><span>Kontakt</span><span>Veľkosti a OOPP</span><span class="r">Mzda</span><span class="r" title="so superhrubou mzdou">Náklad / hod.</span></div>${list.map(erow).join("")}</div>`:"";
   return `<div class="stack">
     <div class="row"><button class="btn primary" data-a="empNew" data-eo="1">+ Nový zamestnanec</button>
       <label class="chk" style="margin-left:auto"><input type="checkbox" id="empAll" ${showAll?"checked":""}> Zobraziť aj neaktívnych</label></div>
