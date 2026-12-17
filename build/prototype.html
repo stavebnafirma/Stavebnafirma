@@ -418,6 +418,20 @@ tr.sel-row td{background:var(--tint)}
 .subrow .stab.pnav:hover{color:var(--accent);border-color:var(--accent)}
 .subrow .stab.pnav[aria-selected="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);box-shadow:none}
 .stab.pname{max-width:220px}
+.pcodegrid{display:grid;grid-template-columns:minmax(120px,170px) minmax(0,1fr);gap:12px}
+.pltab{padding:0;overflow:hidden}
+.plhead,.plrow{display:grid;grid-template-columns:110px minmax(0,2.2fr) minmax(0,1.6fr) 72px 52px 130px;gap:14px;align-items:center;padding:12px 18px}
+.plhead{font-size:11.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line);background:var(--bg)}
+.plhead .r,.pli{text-align:right}
+.plrow{width:100%;border:0;border-bottom:1px solid var(--line);background:transparent;color:inherit;font:inherit;font-size:14px;text-align:left;cursor:pointer}
+.plrow:last-child{border-bottom:0}.plrow:hover{background:var(--bg)}.plrow:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.plc{font-variant-numeric:tabular-nums;font-weight:600}
+.pln{display:flex;flex-direction:column;gap:2px;min-width:0}.pln b{font-weight:600}.pln b,.pln .muted,.plp{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pln .muted,.plp,.plr{font-size:13px}.pli{font-variant-numeric:tabular-nums}.pllab{display:none}
+.plrow.closed{color:var(--muted)}
+@media (max-width:759px){.plhead{display:none}.plrow{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"c n n" "p p p" "i t r";row-gap:4px}
+  .plc{grid-area:c}.pln{grid-area:n}.plp{grid-area:p}.pli:nth-of-type(4){grid-area:i}.pli:nth-of-type(5){grid-area:t}.plr{grid-area:r;text-align:right}
+  .pli{text-align:left;font-size:13px;color:var(--muted)}.pllab{display:inline;margin-right:4px}.plrow.nocode .plc{display:none}.plrow.nocode .pln{grid-column:1/-1}}
 /* tablet a počítač: „Všetky stavby“ a stavba zarovnané s logom vľavo, karty stavby k pravému okraju */
 @media (min-width:760px){
   .sub-in.pin{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
@@ -5977,12 +5991,18 @@ function rolePill(r){return `<span class="pill r-${r}">${ROLES[r]}</span>`}
 
 function homeHTML(){
   const all=visibleProjects(),ps=all.filter(p=>!p.closed),done=all.filter(p=>p.closed);
-  const card=p=>{const r=roleIn(p);const n=S.diary.filter(d=>d.projectId===p.id).length;
-    return `<button class="card proj${p.closed?" closed":""}" data-a="open" data-id="${p.id}"><div class="entry-head"><h3>${p.closed?icon("lock"):""}${esc(p.name)}</h3>${p.closed?`<span class="pill s-lock">Ukončená ${d2((p.closed.at||"").slice(0,10))}</span>`:rolePill(r)}</div>
-      <div class="muted">${esc([p.client,placeText(p)].filter(Boolean).join(" · "))}</div><div class="muted" style="font-size:13px;margin-top:4px">${n} denných záznamov · ${p.members.length} členov tímu</div></button>`};
-  const list=ps.map(card).join("")
+  /* zoznam stavieb ako tabuľka: kód · stavba a objednávateľ · miesto · záznamy · tím · rola */
+  const row=p=>{const r=roleIn(p),n=S.diary.filter(d=>d.projectId===p.id).length;
+    return `<button class="plrow${p.closed?" closed":""}${p.code?"":" nocode"}" data-a="open" data-id="${p.id}"><span class="plc">${p.code?esc(p.code):`<span class="muted">–</span>`}</span>
+      <span class="pln"><b>${esc(p.name)}</b><span class="muted">${esc(p.client||"")}</span></span><span class="plp muted">${esc(placeText(p)||"")}</span>
+      <span class="pli"><span class="pllab">Záznamy</span>${n}</span><span class="pli"><span class="pllab">Tím</span>${p.members.length}</span>
+      <span class="plr">${p.closed?`<span class="muted">Ukončená ${d2((p.closed.at||"").slice(0,10))}</span>`:esc(ROLES[r]||"")}</span></button>`};
+  const plSort=L=>[...L].sort((a,b)=>(a.code?0:1)-(b.code?0:1)||(a.code||"").localeCompare(b.code||"","sk",{numeric:true})||a.name.localeCompare(b.name,"sk"));
+  const table=L=>`<div class="card pltab"><div class="plhead" aria-hidden="true"><span>Kód</span><span>Stavba / objednávateľ</span><span>Miesto</span><span class="r">Záznamy</span><span class="r">Tím</span><span>Moja rola</span></div>${plSort(L).map(row).join("")}</div>`;
+  const card=row;
+  const list=(ps.length?table(ps):"")
     ||`<div class="card muted">${done.length?"Všetky stavby sú ukončené. Novú založíš tlačidlom nižšie.":""}${done.length?"":canCreateProject()?"Firma zatiaľ nemá žiadnu stavbu. Založ prvú tlačidlom nižšie.":"Zatiaľ nie si pridelený na žiadnu stavbu. Požiadaj stavbyvedúceho o pozvánku."}</div>`;
-  const doneHTML=done.length?`<details class="card closedlist"${view.showClosed?" open":""}><summary><b>Ukončené stavby</b> <span class="muted">· ${done.length} · len na prezeranie</span></summary><div class="stack" style="margin-top:12px">${done.map(card).join("")}</div></details>`:"";
+  const doneHTML=done.length?`<details class="card closedlist"${view.showClosed?" open":""}><summary><b>Ukončené stavby</b> <span class="muted">· ${done.length} · len na prezeranie</span></summary><div style="margin-top:12px">${table(done)}</div></details>`:"";
   const admin=me.companyRole==="admin";
   return `<div class="stack">
     <div class="entry-head"><div><div class="eyebrow">${canSee("stavba")?"Všetky stavby firmy":"Moje stavby"}</div><h1>Stavby</h1></div>
@@ -6029,7 +6049,7 @@ function subnavRows(){
   const allL=me&&isExternal(me)?"Moje stavby":"Všetky stavby";
   if(sc==="home")return [[{a:"home",l:allL,sel:true,cls:"pnav"}]];
   if(sc==="project"){const p=projCtx();if(!p)return null;
-    const top=[{a:"home",l:allL,cls:"pnav"},{a:"tab",tab:"dennik",l:p.name,sel:true,cls:"pnav pname"}],tabs=projectTabs(p).map(([k,l,n,soon])=>({a:"tab",tab:k,l,n,soon,sel:view.tab===k}));
+    const top=[{a:"home",l:allL,cls:"pnav"},{a:"tab",tab:"dennik",l:p.code?`${p.code} · ${p.name}`:p.name,sel:true,cls:"pnav pname"}],tabs=projectTabs(p).map(([k,l,n,soon])=>({a:"tab",tab:k,l,n,soon,sel:view.tab===k}));
     return narrowNav()?[top,tabs]:[[...top,{sep:true},...tabs]]}
   return null}
 function subnavHTML(){const rows=subnavRows();if(!rows)return "";
@@ -6049,7 +6069,7 @@ function projectHTML(){
   else if(view.tab==="kd")body=kdHTML(p);
   else body=areaBarHTML(p)+invoicesHTML(p);
   return `<div class="stack">
-    <div><div class="eyebrow">${esc([p.client,placeText(p)].filter(Boolean).join(" · "))}</div><h1>${esc(p.name)}</h1><div style="margin-top:6px">Tvoja rola: ${rolePill(r)}${p.closed?` <span class="pill s-lock">${icon("lock")}Ukončená</span>`:""}</div></div>
+    <div><div class="eyebrow">${esc([p.code,p.client,placeText(p)].filter(Boolean).join(" · "))}</div><h1>${esc(p.name)}</h1><div style="margin-top:6px">Tvoja rola: ${rolePill(r)}${p.closed?` <span class="pill s-lock">${icon("lock")}Ukončená</span>`:""}</div></div>
     ${p.closed?`<div class="closedbar">${icon("lock")}<div><b>Stavba je ukončená a natrvalo uzamknutá.</b> ${closedText(p)}. Môžeš ju prezerať a exportovať, úpravy už nie sú možné.</div></div>`:""}
     ${projectInfoHTML(p)}${body}</div>`;
 }
@@ -6730,7 +6750,8 @@ function contactRow(c={}){
     <button type="button" class="x" data-a="delContact" aria-label="Odstrániť kontakt">×</button></div>`}
 function projectFields(pre,p={}){
   const lt=p.locType||"address";
-  return `<label>Názov stavby<input id="${pre}Name" value="${esc(p.name)}" required placeholder="napr. Prístavba ZŠ Tomášikova"></label>
+  return `<div class="pcodegrid"><label>Kód stavby<input id="${pre}Code" value="${esc(p.code||"")}" maxlength="20" placeholder="nepovinné, napr. 2026-014" autocomplete="off"></label>
+    <label>Názov stavby<input id="${pre}Name" value="${esc(p.name)}" required placeholder="napr. Prístavba ZŠ Tomášikova"></label></div>
     <div class="grid2"><label>Investor<input id="${pre}Investor" value="${esc(p.investor)}" placeholder="kto stavbu financuje"></label>
       <label>Objednávateľ<input id="${pre}Client" value="${esc(p.client)}" required placeholder="s kým máš zmluvu"></label></div>
     <label>Zhotoviteľ<input value="${esc(S.company)}" disabled></label>
@@ -6749,7 +6770,7 @@ function projectFields(pre,p={}){
 function readProjectFields(pre){
   const v=id=>($("#"+pre+id)?.value||"").trim();
   const locType=document.querySelector(`input[name="${pre}LocType"]:checked`)?.value||"address";
-  const out={name:v("Name"),investor:v("Investor"),client:v("Client"),locality:v("Locality"),locType,address:v("Address"),gps:null};
+  const out={code:v("Code"),name:v("Name"),investor:v("Investor"),client:v("Client"),locality:v("Locality"),locType,address:v("Address"),gps:null};
   if(locType==="gps"){const g=v("Gps");if(g){out.gps=parseGPS(g);if(!out.gps)return {error:"GPS súradnice nemajú správny tvar. Zadaj ich ako 48.385210, 20.334870."}}else return {error:"Zadaj GPS súradnice alebo prepni na adresu."}}
   out.contacts=[...document.querySelectorAll(`#${pre}Contacts .ctrow`)].map(r=>{const o={};r.querySelectorAll("[data-c]").forEach(f=>o[f.dataset.c]=f.value.trim());return o}).filter(c=>c.name||c.phone||c.email);
   const badMail=out.contacts.find(c=>c.email&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c.email));
@@ -7700,7 +7721,7 @@ document.addEventListener("submit",ev=>{
   else if(f==="newProject"){const d=readProjectFields("np");if(d.error){toast(d.error);return}
     if(!planGuard("stavba"))return;
     const an=$("#npAreasOn")?.checked?[...new Set(($("#npAreas")?.value||"").split(/\n/).map(x=>x.trim()).filter(Boolean))]:[];
-    S.projects.push({id:uid("p"),...d,...(an.length?{areas:an.map(n=>({id:uid("a"),name:n}))}:{}),members:[],crewMode:document.querySelector('input[name="npCrew"]:checked').value,machMode:document.querySelector('input[name="npMach"]:checked').value,timeMode:document.querySelector('input[name="npTime"]:checked').value,tempMode:document.querySelector('input[name="npTempM"]:checked').value});
+    if(!d.code)delete d.code;S.projects.push({id:uid("p"),...d,...(an.length?{areas:an.map(n=>({id:uid("a"),name:n}))}:{}),members:[],crewMode:document.querySelector('input[name="npCrew"]:checked').value,machMode:document.querySelector('input[name="npMach"]:checked').value,timeMode:document.querySelector('input[name="npTime"]:checked').value,tempMode:document.querySelector('input[name="npTempM"]:checked').value});
     view.newProj=false;save();toast("Stavba založená");render()}
   else if(f==="fzForm"){if(!(isAdmin(me)||canEdit("personal")))return;const v=id=>($("#"+id)?.value||"").trim();const d={persNo:v("fzNo"),firstName:v("fzFirst"),lastName:v("fzLast"),profession:v("fzPos")};
     if(!d.firstName||!d.lastName){toast("Meno a priezvisko sú povinné");return}
@@ -7717,7 +7738,7 @@ document.addEventListener("submit",ev=>{
     const id=ev.target.dataset.id;if(id){Object.assign(S.machines.find(x=>x.id===id),d);toast("Zmeny uložené")}else{if(!planGuard("doprava"))return;(S.machines=S.machines||[]).push({id:uid("m"),...d});toast("Stroj pridaný")}
     view.fmEdit=null;fmReset();save();render()}
   else if(f==="machineForm"){(S.machines=S.machines||[]).push({id:uid("m"),name:$("#mName").value.trim(),type:$("#mType").value.trim(),rate:+$("#mRate").value||0});save();toast("Stroj pridaný");render()}
-  else if(f==="settingsForm"){const d=readProjectFields("st");if(d.error){toast(d.error);return}Object.assign(p,d);delete p.place;const dn=readDn("st");if(Object.keys(dn).length)p.dn=dn;else delete p.dn;
+  else if(f==="settingsForm"){const d=readProjectFields("st");if(d.error){toast(d.error);return}Object.assign(p,d);if(!p.code)delete p.code;delete p.place;const dn=readDn("st");if(Object.keys(dn).length)p.dn=dn;else delete p.dn;
     p.crewMode=document.querySelector('input[name="stCrew"]:checked').value;p.machMode=document.querySelector('input[name="stMach"]:checked').value;
     p.timeMode=document.querySelector('input[name="stTime"]:checked').value;p.tempMode=document.querySelector('input[name="stTempM"]:checked').value;save();toast("Nastavenia uložené");render()}
   else if(f==="companyRoleForm"){if(me.companyRole!=="admin")return;const email=$("#crEmail").value.trim().toLowerCase(),role=$("#crRole").value;
