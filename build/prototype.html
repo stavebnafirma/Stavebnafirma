@@ -420,17 +420,17 @@ tr.sel-row td{background:var(--tint)}
 .stab.pname{max-width:220px}
 .pcodegrid{display:grid;grid-template-columns:minmax(120px,170px) minmax(0,1fr);gap:12px}
 .pltab{padding:0;overflow:hidden}
-.plhead,.plrow{display:grid;grid-template-columns:110px minmax(0,2.2fr) minmax(0,1.6fr) 72px 52px 130px;gap:14px;align-items:center;padding:12px 18px}
+.plhead,.plrow{display:grid;grid-template-columns:100px minmax(0,2.2fr) minmax(0,1.5fr) 70px 44px 120px 104px;gap:14px;align-items:center;padding:12px 18px}
 .plhead{font-size:11.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line);background:var(--bg)}
 .plhead .r,.pli{text-align:right}
 .plrow{width:100%;border:0;border-bottom:1px solid var(--line);background:transparent;color:inherit;font:inherit;font-size:14px;text-align:left;cursor:pointer}
 .plrow:last-child{border-bottom:0}.plrow:hover{background:var(--bg)}.plrow:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .plc{font-variant-numeric:tabular-nums;font-weight:600}
 .pln{display:flex;flex-direction:column;gap:2px;min-width:0}.pln b{font-weight:600}.pln b,.pln .muted,.plp{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pln .muted,.plp,.plr{font-size:13px}.pli{font-variant-numeric:tabular-nums}.pllab{display:none}
+.pln .muted,.plp,.plr{font-size:13px}.pldays{display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-weight:600}.pld{font-size:12px;font-weight:400}.pli{font-variant-numeric:tabular-nums}.pllab{display:none}
 .plrow.closed{color:var(--muted)}
-@media (max-width:759px){.plhead{display:none}.plrow{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"c n n" "p p p" "i t r";row-gap:4px}
-  .plc{grid-area:c}.pln{grid-area:n}.plp{grid-area:p}.pli:nth-of-type(4){grid-area:i}.pli:nth-of-type(5){grid-area:t}.plr{grid-area:r;text-align:right}
+@media (max-width:759px){.plhead{display:none}.plrow{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"c n n" "p p p" "i t r" "d d d";row-gap:4px}
+  .plc{grid-area:c}.pln{grid-area:n}.plp{grid-area:p}.pli:nth-of-type(4){grid-area:i}.pli:nth-of-type(5){grid-area:t}.plr{grid-area:r;text-align:right}.pldays{grid-area:d;flex-direction:row;justify-content:flex-start;align-items:baseline;gap:6px;font-weight:400;color:var(--muted)}.pldays .pllab::after{content:":"}
   .pli{text-align:left;font-size:13px;color:var(--muted)}.pllab{display:inline;margin-right:4px}.plrow.nocode .plc{display:none}.plrow.nocode .pln{grid-column:1/-1}}
 /* tablet a počítač: „Všetky stavby“ a stavba zarovnané s logom vľavo, karty stavby k pravému okraju */
 @media (min-width:760px){
@@ -5996,9 +5996,17 @@ function homeHTML(){
     return `<button class="plrow${p.closed?" closed":""}${p.code?"":" nocode"}" data-a="open" data-id="${p.id}"><span class="plc">${p.code?esc(p.code):`<span class="muted">–</span>`}</span>
       <span class="pln"><b>${esc(p.name)}</b><span class="muted">${esc(p.client||"")}</span></span><span class="plp muted">${esc(placeText(p)||"")}</span>
       <span class="pli"><span class="pllab">Záznamy</span>${n}</span><span class="pli"><span class="pllab">Tím</span>${p.members.length}</span>
-      <span class="plr">${p.closed?`<span class="muted">Ukončená ${d2((p.closed.at||"").slice(0,10))}</span>`:esc(ROLES[r]||"")}</span></button>`};
+      <span class="plr">${p.closed?`<span class="muted">Ukončená ${d2((p.closed.at||"").slice(0,10))}</span>`:esc(ROLES[r]||"")}</span><span class="pli pldays"><span class="pllab">Dni stavby</span>${plDays(p)}</span></button>`};
+  /* dni stavby: celkový počet od začiatku po plánované ukončenie (Nastavenia → začiatok/ukončenie), zostáva do ukončenia */
+  const plDays=p=>{const dn=p.dn||{},st=dnDate(dn.zaciatok)||p.start||S.diary.filter(d=>d.projectId===p.id&&d.date).map(d=>d.date).sort()[0]||"",en=dnDate(dn.ukoncenie)||p.end||"",t=todayIso();
+    const dd=(a,b)=>Math.round((new Date(b+"T12:00:00Z")-new Date(a+"T12:00:00Z"))/864e5);
+    if(!st)return `<span class="muted">–</span>`;
+    if(p.closed&&p.closed.at){const c=p.closed.at.slice(0,10);return `${dd(st,c)+1}<span class="muted pld">ukončená</span>`}
+    if(!en)return `${Math.max(0,dd(st,t)+1)}<span class="muted pld">bez termínu</span>`;
+    const tot=dd(st,en)+1,left=dd(t,en);
+    return `${tot}<span class="pld ${left<0?"bad":"muted"}">${left<0?`po termíne ${-left}`:t<st?`začína o ${dd(t,st)}`:`zostáva ${left}`}</span>`};
   const plSort=L=>[...L].sort((a,b)=>(a.code?0:1)-(b.code?0:1)||(a.code||"").localeCompare(b.code||"","sk",{numeric:true})||a.name.localeCompare(b.name,"sk"));
-  const table=L=>`<div class="card pltab"><div class="plhead" aria-hidden="true"><span>Kód</span><span>Stavba / objednávateľ</span><span>Miesto</span><span class="r">Záznamy</span><span class="r">Tím</span><span>Moja rola</span></div>${plSort(L).map(row).join("")}</div>`;
+  const table=L=>`<div class="card pltab"><div class="plhead" aria-hidden="true"><span>Kód</span><span>Stavba / objednávateľ</span><span>Miesto</span><span class="r">Záznamy</span><span class="r">Tím</span><span>Moja rola</span><span class="r" title="celkový počet dní stavby / zostáva do ukončenia">Dni stavby</span></div>${plSort(L).map(row).join("")}</div>`;
   const card=row;
   const list=(ps.length?table(ps):"")
     ||`<div class="card muted">${done.length?"Všetky stavby sú ukončené. Novú založíš tlačidlom nižšie.":""}${done.length?"":canCreateProject()?"Firma zatiaľ nemá žiadnu stavbu. Založ prvú tlačidlom nižšie.":"Zatiaľ nie si pridelený na žiadnu stavbu. Požiadaj stavbyvedúceho o pozvánku."}</div>`;
