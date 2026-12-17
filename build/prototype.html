@@ -7436,13 +7436,13 @@ function econHTML(p){const A=econAuto(p),costs=costsOf(p).sort((a,b)=>(b.date||"
   const list=shown.map(c=>`<li><span class="ectag c-${c.cat}">${costCat(c.cat)}</span><div class="docmain"><b>${esc(c.desc||c.supplier||costCat(c.cat))}</b><span class="muted">${d2(c.date)}${c.supplier?` · ${esc(c.supplier)}`:""}${c.docNo?` · ${esc(c.docNo)}`:""}${c.part&&multiPart(p)?` · ${esc((p.budget.parts.find(x=>x.id===c.part)||{}).name||"")}`:""}</span></div>
       <b class="num">${eur(numIn(c.amount))}</b><div class="docbtn">${c.file?`<button class="btn small ghost" data-a="ecOpen" data-id="${c.id}">Doklad</button>`:""}${ed?`<button class="btn small ghost" data-a="ecEdit" data-id="${c.id}">Upraviť</button>`:""}</div></li>`).join("");
   return `<div class="stack">
-    <div class="card stack"><div class="entry-head"><div class="eyebrow">Náklady podľa kategórií</div></div>
-      ${catRows||`<div class="muted">Zatiaľ bez nákladov. Personálne náklady sa počítajú z denníka, doprava z plánovača úloh priradených k tejto stavbe.</div>`}
-      ${cntRateHTML(p,A,ed)}</div>
     <div class="eckpi"><div class="card"><div class="muted">Rozpočet bez DPH</div><div class="total num">${B?eur(B):"–"}</div></div>
       <div class="card"><div class="muted">Vyfakturované (odsúhlasené súpisy)</div><div class="total num">${eur(inv)}</div>${T.open?`<div class="muted" style="font-size:13px">+ ${eur(T.open)} rozpracované</div>`:""}</div>
       <div class="card"><div class="muted">Náklady spolu</div><div class="total num">${eur(all)}</div>${B?`<div class="muted" style="font-size:13px">${nf1(Math.round(all/B*1000)/10)} % rozpočtu</div>`:""}</div>
       <div class="card"><div class="muted">Výsledok (fakturované − náklady)</div><div class="total num" style="color:var(--${res>=0?"ok":"bad"})">${eur(res)}</div></div></div>
+    <div class="card stack"><div class="entry-head"><div class="eyebrow">Náklady podľa kategórií</div></div>
+      ${catRows||`<div class="muted">Zatiaľ bez nákladov. Personálne náklady sa počítajú z denníka, doprava z plánovača úloh priradených k tejto stavbe.</div>`}
+      ${cntRateHTML(p,A,ed)}</div>
     ${B?`<div class="card stack"><div class="eyebrow">Čerpanie</div><div class="ecvs"><span>Vyfakturované</span>${bar(inv,B,"ok")}<span class="num">${B?nf1(Math.round(inv/B*1000)/10):0} %</span><span>Náklady</span>${bar(all,B,all>inv?"bad":"")}<span class="num">${nf1(Math.round(all/B*1000)/10)} %</span></div></div>`:""}
     ${form}
     <div class="card stack"><div class="entry-head ecdh"><div class="eyebrow">Doklady</div><div class="ecdh-r"><select id="ecLim" aria-label="Počet zobrazených dokladov">${[[10,"posledných 10"],[50,"posledných 50"],[100,"posledných 100"],[0,"všetky doklady"]].map(([n,l])=>`<option value="${n}" ${lim===n?"selected":""}>${l}</option>`).join("")}</select>${ed&&!D?`<button class="btn small primary" data-a="ecNew">+ Pridať náklad</button>`:""}<select id="ecFlt" aria-label="Filtrovať kategóriu"><option value="">všetky kategórie</option>${COST_CATS.map(([k,l])=>`<option value="${k}" ${flt===k?"selected":""}>${l}</option>`).join("")}</select></div></div>
